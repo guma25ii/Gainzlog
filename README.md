@@ -2,7 +2,9 @@
 
 **En fullstack-webbapp för tränings- och kostloggning – samlat på ett ställe.**
 
-Den senaste utvecklingen finns i DevMainBranch och Main branchen är deployad.
+ [!NOTE]
+> Appen är under utveckling. Den senaste koden finns i branchen `DevMainBranch`,
+> och branchen `main` är deployad: [Prova appen här] (https://gainzlog-s9rg8.ondigitalocean.app/)
 
 GainzLog låter användaren bygga träningsprogram, logga pass set för set, registrera måltider med riktiga näringsvärden och räkna ut ett personligt kaloribehov utifrån sina mål. Projektet började som en skoluppgift och har sedan vidareutvecklats på egen hand.
 

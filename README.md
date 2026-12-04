@@ -8,7 +8,6 @@
 
 GainzLog låter användaren bygga träningsprogram, logga pass set för set, registrera måltider med riktiga näringsvärden och räkna ut ett personligt kaloribehov utifrån sina mål. Projektet började som en skoluppgift och har sedan vidareutvecklats på egen hand.
 
- **Live-demo:** https://gainzlog-s9rg8.ondigitalocean.app/
 
 
 ## Tech stack

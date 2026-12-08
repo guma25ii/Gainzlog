@@ -7,10 +7,13 @@ namespace GainzlogBackend.Services;
 public class MealService : IMealService
 {
     private readonly IMealRepository _repository;
+    private readonly FoodService _foodservice;
 
-    public MealService(IMealRepository repository)
+    public MealService(IMealRepository repository, FoodService foodService)
     {
         _repository = repository;
+        _foodservice = foodService;
+
     }
 
     public async Task<MealResponse> CreateMealAsync(CreateMealRequest createMealRequest)
@@ -34,7 +37,7 @@ public class MealService : IMealService
     public async Task<MealDetailResponse?> DeleteItemAsync(int mealId, int itemId)
     {
         var meal = await _repository.DeleteItemAsync(mealId, itemId);
-        if(meal == null)
+        if (meal == null)
         {
             return null;
         }
@@ -54,12 +57,12 @@ public class MealService : IMealService
 
         };
         return deletedMeal;
-    } 
+    }
 
     public async Task<MealResponse?> DeleteMealAsync(int mealId)
     {
         var meal = await _repository.DeleteMealAsync(mealId);
-        if(meal == null)
+        if (meal == null)
         {
             return null;
         }
@@ -71,16 +74,64 @@ public class MealService : IMealService
         };
         return response;
     }
+    public async Task<MealDetailResponse?> AddFoodToMealAsync(int mealId, AddFoodToMealRequest request)
+    {
+        var meal = await _repository.GetMealByIdAsync(mealId);
+        if (meal == null)
+        {
+            return null;
+        }
+        var nutrients = await _foodservice.GetNutrition(request.FoodId);
+        var foodName = await _foodservice.GetFoodName(request.FoodId);
+        double factor = request.Grams / 100.0;
 
+        var baseNutrition = new Nutrition
+        {
+            Protein = GetValue(nutrients, "Protein"),
+            Fat = GetValue(nutrients, "Fett, totalt"),
+            Carbs = GetValue(nutrients, "Kolhydrater, tillgängliga"),
+            Calories = GetValue(nutrients, "Energi (kcal)")
+        };
+
+        var item = new MealItem
+        {
+            FoodId = request.FoodId,
+            Name = foodName,
+            Grams = request.Grams,
+            BaseNutrition = baseNutrition,
+            Nutrition = Scale(baseNutrition, factor)
+        };
+
+        meal.Items.Add(item);
+
+        var updatedMeal = await _repository.UpdateMealAsync(meal);
+
+        var newMeal = new MealDetailResponse
+        {
+            Id = updatedMeal.Id,
+            Name = updatedMeal.Name,
+            CreatedAt = updatedMeal.CreatedAt,
+            Items = updatedMeal.Items.Select(i => new MealItemDto
+            {
+                Id = i.Id,
+                FoodId = i.FoodId,
+                Name = i.Name,
+                Grams = i.Grams,
+                Nutrition = i.Nutrition
+            }).ToList()
+        };
+        return newMeal;
+
+    }
     public async Task<MealDetailResponse?> UpdateGramsAsync(int mealId, int itemId, UpdateGramsRequest request)
     {
         var meal = await _repository.GetMealByIdAsync(mealId);
-        if(meal == null)
+        if (meal == null)
         {
             return null;
         }
         var item = meal.Items.FirstOrDefault(i => i.Id == itemId);
-        if(item == null)
+        if (item == null)
         {
             return null;
         }
@@ -117,4 +168,13 @@ public class MealService : IMealService
             Calories = n.Calories * factor
         };
     }
+    private double GetValue(List<Nutrient> nutrients, string name)
+    {
+        return nutrients
+            .FirstOrDefault(n =>
+                n.Name != null &&
+                n.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?.Value ?? 0;
+    }
+
 }

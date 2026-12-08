@@ -34,71 +34,44 @@ namespace GainzlogBackend.Controllers
         [HttpPost("{mealId}/items")]
         public async Task<IActionResult> AddFoodToMeal(int mealId, AddFoodToMealRequest request)
         {
-            var meal = await _context.Meals.Include(m => m.Items).FirstOrDefaultAsync(m => m.Id == mealId);
-            
+            var meal = await _mealService.AddFoodToMealAsync(mealId, request);
+
 
             if (meal == null)
-                return NotFound();
-
-            var nutrients = await _foodService.GetNutrition(request.FoodId);
-
-            var foodName = await _foodService.GetFoodName(request.FoodId);
-
-            double factor = request.Grams / 100.0;
-
-            var baseNutrition = new Nutrition
             {
-                Protein = GetValue(nutrients, "Protein"),
-                Fat = GetValue(nutrients, "Fett, totalt"),
-                Carbs = GetValue(nutrients, "Kolhydrater, tillgängliga"),
-                Calories = GetValue(nutrients, "Energi (kcal)")
-            };
-
-            var item = new MealItem
-            {
-                FoodId = request.FoodId,
-                Name = foodName, 
-                Grams = request.Grams,
-                BaseNutrition = baseNutrition,
-                Nutrition = Scale(baseNutrition, factor)
-            };
-
-            meal.Items.Add(item);
-
-            await _context.SaveChangesAsync();
-
-            Console.WriteLine($"MealItem ID: {item.Id}");
-
-            return Ok(item);
+                return NotFound("Meal Not Found");
+            }
+            return Ok(meal);
         }
 
         [HttpPatch("{mealId}/items/{itemId}")]
-        public async  Task<IActionResult> UpdateGrams(int mealId, int itemId, UpdateGramsRequest request)
+        public async Task<IActionResult> UpdateGrams(int mealId, int itemId, UpdateGramsRequest request)
         {
-             var updatedMeal = await _mealService.UpdateGramsAsync(mealId, itemId, request);
-             if(updatedMeal == null)
+            var updatedMeal = await _mealService.UpdateGramsAsync(mealId, itemId, request);
+            if (updatedMeal == null)
             {
                 return NotFound("Meal or item not found");
             }
-             return Ok(updatedMeal);
+            return Ok(updatedMeal);
         }
 
         [HttpDelete("{mealId}/items/{itemId}")]
         public async Task<IActionResult> DeleteItem(int mealId, int itemId)
         {
             var meal = await _mealService.DeleteItemAsync(mealId, itemId);
-            if(meal == null)
+            if (meal == null)
             {
                 return NotFound("Meal or item not found");
-            };
+            }
+            ;
             return Ok(meal);
         }
 
         [HttpDelete("{mealId}")]
-        public async Task<IActionResult> DeleteMeal (int mealId)
+        public async Task<IActionResult> DeleteMeal(int mealId)
         {
             var meal = await _mealService.DeleteMealAsync(mealId);
-            if(meal == null)
+            if (meal == null)
             {
                 return NotFound("Meal Not Found");
             }
@@ -167,7 +140,7 @@ namespace GainzlogBackend.Controllers
             return Ok(result);
         }
 
-        
+
 
 
         private double GetValue(List<Nutrient> nutrients, string name)
@@ -179,15 +152,15 @@ namespace GainzlogBackend.Controllers
                 ?.Value ?? 0;
         }
 
-    private Nutrition Scale(Nutrition n, double factor)
-    {
-        return new Nutrition
+        private Nutrition Scale(Nutrition n, double factor)
         {
-            Protein = n.Protein * factor,
-            Fat = n.Fat * factor,
-            Carbs = n.Carbs * factor,
-            Calories = n.Calories * factor
-        };
-    }
+            return new Nutrition
+            {
+                Protein = n.Protein * factor,
+                Fat = n.Fat * factor,
+                Carbs = n.Carbs * factor,
+                Calories = n.Calories * factor
+            };
+        }
     }
 }
